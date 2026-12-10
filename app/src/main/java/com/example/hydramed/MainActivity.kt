@@ -269,3 +269,125 @@ fun P3() { MaterialTheme { SettingsScreen() } }
 @Preview(showBackground = true)
 @Composable
 fun P4() { MaterialTheme { MainTabs() } }
+object HydraSettings {
+    var notificationsOn by mutableStateOf(true)
+    var darkMode by mutableStateOf(false)
+    var units by mutableStateOf("Glasses (250ml)")
+    var userName by mutableStateOf("Mariam Emad")
+}
+
+@Composable
+fun SettingsSwitchRow(icon: String, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+    ) {
+        Text(text = icon, fontSize = 18.sp, modifier = Modifier.padding(end = 12.dp))
+        Text(text = title, fontSize = 15.sp, color = HydraNavy, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+fun SettingsScreen2() {
+    val context = LocalContext.current
+    var dialog by remember { mutableStateOf("") }
+    var nameDraft by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        Text(text = "Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = HydraNavy)
+        Spacer(modifier = Modifier.height(20.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = "@", fontSize = 42.sp, modifier = Modifier.padding(end = 14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = HydraSettings.userName, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = HydraNavy)
+                Text(text = "Edit profile", fontSize = 13.sp, color = Color.Gray)
+            }
+            TextButton(onClick = { nameDraft = HydraSettings.userName; dialog = "profile" }) {
+                Text(text = "Edit")
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        SettingsSwitchRow("N", "Notification settings", HydraSettings.notificationsOn) {
+            HydraSettings.notificationsOn = it
+        }
+        SettingsSwitchRow("A", "Appearance", HydraSettings.darkMode) {
+            HydraSettings.darkMode = it
+        }
+        TextButton(
+            onClick = {
+                HydraSettings.units =
+                    if (HydraSettings.units.startsWith("Glasses")) "ml (250)" else "Glasses (250ml)"
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            SettingRow("U", "Units", HydraSettings.units)
+        }
+        TextButton(onClick = { dialog = "about" }, modifier = Modifier.fillMaxWidth()) {
+            SettingRow("i", "About app", ">")
+        }
+        TextButton(onClick = { dialog = "help" }, modifier = Modifier.fillMaxWidth()) {
+            SettingRow("?", "Help & Support", ">")
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        OutlinedButton(
+            onClick = { (context as? Activity)?.recreate() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(text = "Log Out", color = HydraBlue)
+        }
+    }
+    if (dialog == "profile") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text("Your name") },
+            text = {
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { nameDraft = it },
+                    label = { Text("Name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    HydraSettings.userName = nameDraft
+                    dialog = ""
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = "" }) { Text("Cancel") }
+            }
+        )
+    }
+    if (dialog == "about") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text("About app") },
+            text = { Text("HydraMed: water and medicine reminders. Mobile application course project.") },
+            confirmButton = {
+                TextButton(onClick = { dialog = "" }) { Text("OK") }
+            }
+        )
+    }
+    if (dialog == "help") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text("Help & Support") },
+            text = { Text("If you need help, message the team on the WhatsApp group.") },
+            confirmButton = {
+                TextButton(onClick = { dialog = "" }) { Text("OK") }
+            }
+        )
+    }
+}
