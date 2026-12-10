@@ -1,6 +1,8 @@
 package com.example.hydramed
 
 import android.os.Bundle
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -203,6 +205,7 @@ fun SettingRow(icon: String, title: String, value: String) {
 
 @Composable
 fun SettingsScreen() {
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -225,7 +228,7 @@ fun SettingsScreen() {
         SettingRow("❓", "Help & Support", "")
         Spacer(modifier = Modifier.weight(1f))
         OutlinedButton(
-            onClick = { },
+            onClick = { (context as? Activity)?.recreate() },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
