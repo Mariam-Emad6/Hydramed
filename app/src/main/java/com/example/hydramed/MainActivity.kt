@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
 
 enum class ReminderType { WATER, MEDICINE }
 
-data class Reminder(
+data class OldReminder(
     val name: String,
     val type: ReminderType,
     val time: String,
@@ -53,7 +53,7 @@ fun HydraMedRoot() {
             onLogIn = { screen = "login" }
         )
         "login" -> LogInScreen(onLogIn = { screen = "main" })
-        else -> MainTabs()
+         else -> HydraMedApp()
     }
 }
 
