@@ -338,6 +338,25 @@ fun SettingsScreen2() {
             SettingRow("?", "Help & Support", ">")
         }
         Spacer(modifier = Modifier.weight(1f))
+        Button(
+            onClick = {
+                val activity = context as? Activity
+                activity?.let { HydraNotificationHelper.ensureNotificationPermission(it) }
+                HydraNotificationHelper.scheduleReminderAlarm(
+                    context = context,
+                    requestCode = 4001,
+                    triggerAtMillis = System.currentTimeMillis() + 15_000L,
+                    title = "Time to Hydrate!",
+                    message = "Drink a glass of water",
+                    isWaterReminder = true
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) {
+            Text(text = "Test notification (15s)")
+        }
         OutlinedButton(
             onClick = { (context as? Activity)?.recreate() },
             modifier = Modifier
