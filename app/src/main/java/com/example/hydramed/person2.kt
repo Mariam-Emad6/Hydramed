@@ -118,13 +118,17 @@ fun formatTime(hour: Int, minute: Int): String {
 /** بديل الـ DAO. نفس الأسماء اللي هتكون في Room بعدين. */
 class ReminderDao(context: Context) {
 
+    private val appContext = context.applicationContext
+
     private val prefs =
-        context.applicationContext.getSharedPreferences("hydramed", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("hydramed", Context.MODE_PRIVATE)
 
     private val state = MutableStateFlow(readFromDisk())
 
     /** نفس شكل Room: Flow بيتحدّث لوحده مع أي إضافة أو تعديل. */
     fun observeAll(): Flow<List<Reminder>> = state
+
+    fun all(): List<Reminder> = state.value
 
     fun insert(reminder: Reminder): Long {
         val newId = if (reminder.id != 0L) {
@@ -143,6 +147,7 @@ class ReminderDao(context: Context) {
     }
     fun delete(id: Long) {
         writeToDisk(state.value.filterNot { it.id == id })
+        cancelReminderAlarm(appContext, reminderRequestCode(id))
     }
 
     private fun writeToDisk(list: List<Reminder>) {
@@ -1481,6 +1486,7 @@ fun reminderRequestCode(id: Long): Int = 1000 + (id % 1000).toInt()
 
 fun scheduleReminderAlarmFor(context: Context, reminder: Reminder) {
     if (reminder.done) return
+    if (!HydraSettings.notificationsOn) return
     val message = if (reminder.isWater) {
         "Drink a glass of water"
     } else if (reminder.notes.isNotBlank()) {
@@ -1643,4 +1649,49 @@ fun ReminderRow2(reminder: Reminder, onToggle: () -> Unit, onDelete: () -> Unit)
             HydraText(text = "×", fontSize = 20, color = HydraColors.TextSecondary)
         }
     }
+}
+fun rescheduleAllReminderAlarms(context: Context) {
+    ReminderDao(context).all().forEach { reminder ->
+        if (!reminder.done) scheduleReminderAlarmFor(context, reminder)
+    }
+}
+
+fun cancelAllReminderAlarms(context: Context) {
+    ReminderDao(context).all().forEach { reminder ->
+        cancelReminderAlarm(context, reminderRequestCode(reminder.id))
+    }
+}
+fun rescheduleNextOccurrence(context: Context, requestCode: Int) {
+    val id = (requestCode - 1000).toLong()
+    val reminder = ReminderDao(context).all().firstOrNull { it.id == id } ?: return
+    if (reminder.done) return
+    if (!HydraSettings.notificationsOn) return
+    val days = when (reminder.repeat) {
+        RepeatOptions.DAILY -> 1
+        RepeatOptions.EVERY_TWO_DAYS -> 2
+        RepeatOptions.WEEKLY -> 7
+        else -> 0
+    }
+    if (days == 0) return
+    val next = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, reminder.hour)
+        set(Calendar.MINUTE, reminder.minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, days)
+    }
+    HydraNotificationHelper.scheduleReminderAlarm(
+        context = context,
+        requestCode = requestCode,
+        triggerAtMillis = next.timeInMillis,
+        title = if (reminder.isWater) "Time to Hydrate!" else "Medication time",
+        message = if (reminder.isWater) {
+            "Drink a glass of water"
+        } else if (reminder.notes.isNotBlank()) {
+            reminder.name + " - " + reminder.notes
+        } else {
+            reminder.name
+        },
+        isWaterReminder = reminder.isWater
+    )
 }

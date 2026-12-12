@@ -2,6 +2,8 @@ package com.example.hydramed
 
 import android.os.Bundle
 import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -47,6 +49,9 @@ private val HydraColorScheme = lightColorScheme(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        HydraNotificationHelper.createNotificationChannel(this)
+        HydraNotificationHelper.ensureNotificationPermission(this)
+        HydraSettings.load(this)
         setContent {
             MaterialTheme(colorScheme = HydraColorScheme) {
                 HydraMedRoot()
@@ -313,10 +318,49 @@ fun P3() { MaterialTheme { SettingsScreen() } }
 @Composable
 fun P4() { MaterialTheme { MainTabs() } }
 object HydraSettings {
+    private var prefs: SharedPreferences? = null
+
     var notificationsOn by mutableStateOf(true)
     var darkMode by mutableStateOf(false)
     var units by mutableStateOf("Glasses (250ml)")
     var userName by mutableStateOf("Mariam Emad")
+
+    fun load(context: Context) {
+        val p = context.applicationContext
+            .getSharedPreferences("hydramed_settings", Context.MODE_PRIVATE)
+        prefs = p
+        notificationsOn = p.getBoolean("notifications_on", true)
+        darkMode = p.getBoolean("dark_mode", false)
+        units = p.getString("units", "Glasses (250ml)") ?: "Glasses (250ml)"
+        userName = p.getString("user_name", "Mariam Emad") ?: "Mariam Emad"
+    }
+
+    private fun put(block: (SharedPreferences.Editor) -> Unit) {
+        val p = prefs ?: return
+        val e = p.edit()
+        block(e)
+        e.apply()
+    }
+
+    fun saveNotifications(value: Boolean) {
+        notificationsOn = value
+        put { it.putBoolean("notifications_on", value) }
+    }
+
+    fun saveDarkMode(value: Boolean) {
+        darkMode = value
+        put { it.putBoolean("dark_mode", value) }
+    }
+
+    fun saveUnits(value: String) {
+        units = value
+        put { it.putString("units", value) }
+    }
+
+    fun saveUserName(value: String) {
+        userName = value
+        put { it.putString("user_name", value) }
+    }
 }
 
 @Composable
@@ -361,15 +405,21 @@ Box(modifier = Modifier.padding(end = 14.dp).size(56.dp).background(HydraColors.
         }
         Spacer(modifier = Modifier.height(12.dp))
         SettingsSwitchRow("N", "Notification settings", HydraSettings.notificationsOn) {
-            HydraSettings.notificationsOn = it
+            HydraSettings.saveNotifications(it)
+            if (it) {
+                rescheduleAllReminderAlarms(context)
+            } else {
+                cancelAllReminderAlarms(context)
+            }
         }
         SettingsSwitchRow("A", "Appearance", HydraSettings.darkMode) {
-            HydraSettings.darkMode = it
+            HydraSettings.saveDarkMode(it)
         }
         TextButton(
             onClick = {
-                HydraSettings.units =
+                HydraSettings.saveUnits(
                     if (HydraSettings.units.startsWith("Glasses")) "ml (250)" else "Glasses (250ml)"
+                )
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -382,25 +432,7 @@ Box(modifier = Modifier.padding(end = 14.dp).size(56.dp).background(HydraColors.
             SettingRow("?", "Help & Support", ">")
         }
         Spacer(modifier = Modifier.weight(1f))
-        Button(
-            onClick = {
-                val activity = context as? Activity
-                activity?.let { HydraNotificationHelper.ensureNotificationPermission(it) }
-                HydraNotificationHelper.scheduleReminderAlarm(
-                    context = context,
-                    requestCode = 4001,
-                    triggerAtMillis = System.currentTimeMillis() + 15_000L,
-                    title = "Time to Hydrate!",
-                    message = "Drink a glass of water",
-                    isWaterReminder = true
-                )
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-        ) {
-            Text(text = "Test notification (15s)")
-        }
+
         OutlinedButton(
             onClick = { (context as? Activity)?.recreate() },
             modifier = Modifier
@@ -424,7 +456,7 @@ Box(modifier = Modifier.padding(end = 14.dp).size(56.dp).background(HydraColors.
             },
             confirmButton = {
                 TextButton(onClick = {
-                    HydraSettings.userName = nameDraft
+                    HydraSettings.saveUserName(nameDraft)
                     dialog = ""
                 }) { Text("Save") }
             },

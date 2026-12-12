@@ -219,3 +219,15 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
         )
     }
 }
+fun cancelReminderAlarm(context: Context, requestCode: Int) {
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val intent = Intent(context, AlarmTriggerReceiver::class.java)
+    val pendingIntent = PendingIntent.getBroadcast(
+        context,
+        requestCode,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    alarmManager.cancel(pendingIntent)
+    pendingIntent.cancel()
+}

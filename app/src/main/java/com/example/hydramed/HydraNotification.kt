@@ -27,6 +27,7 @@ object HydraNotificationHelper {
     const val ACTION_HAD_WATER = "com.example.hydramed.ACTION_HAD_WATER"
     const val ACTION_SNOOZE = "com.example.hydramed.ACTION_SNOOZE"
     const val EXTRA_NOTIF_ID = "extra_notif_id"
+    const val EXTRA_REQUEST_CODE = "extra_request_code"
     const val EXTRA_TITLE = "extra_title"
     const val EXTRA_MESSAGE = "extra_message"
 
@@ -136,6 +137,7 @@ object HydraNotificationHelper {
             putExtra(EXTRA_TITLE, title)
             putExtra(EXTRA_MESSAGE, message)
             putExtra("is_water", isWaterReminder)
+            putExtra(EXTRA_REQUEST_CODE, requestCode)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -217,5 +219,27 @@ class AlarmTriggerReceiver : BroadcastReceiver() {
             message = message,
             isWaterReminder = isWater
         )
+        val requestCode = intent.getIntExtra(HydraNotificationHelper.EXTRA_REQUEST_CODE, -1)
+        if (requestCode >= 0) {
+            rescheduleNextOccurrence(context, requestCode)
+        }
+    }
+}
+fun cancelReminderAlarm(context: Context, requestCode: Int) {
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val intent = Intent(context, AlarmTriggerReceiver::class.java)
+    val pendingIntent = PendingIntent.getBroadcast(
+        context,
+        requestCode,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    alarmManager.cancel(pendingIntent)
+    pendingIntent.cancel()
+}
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        rescheduleAllReminderAlarms(context)
     }
 }
