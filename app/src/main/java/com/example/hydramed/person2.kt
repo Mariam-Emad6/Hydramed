@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +69,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -1418,6 +1420,11 @@ fun HydraMedApp() {
     val viewModel = remember { RemindersViewModel(ReminderDao(context)) }
     var route by remember { mutableStateOf("tabs") }
     var tab by remember { mutableStateOf("home") }
+    LaunchedEffect(viewModel.reminders) {
+        viewModel.reminders.forEach { reminder ->
+            if (!reminder.done) scheduleReminderAlarmFor(context, reminder)
+        }
+    }
     when (route) {
         "add_water" -> AddWaterReminderScreen(
             viewModel = viewModel,
@@ -1439,10 +1446,47 @@ fun HydraMedApp() {
                     )
                     "reminders" -> RemindersScreen(viewModel)
                     "stats" -> SimpleScreen("Stats", "هنا هيظهر تقدمك")
-                    else -> SettingsScreen()
+                    else -> SettingsScreen2()
                 }
             }
             Person2BottomBar(selected = tab, onSelect = { tab = it })
         }
     }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun P_Team() { HydraMedApp() }
+fun nextTriggerMillis(hour: Int, minute: Int): Long {
+    val target = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    if (target.timeInMillis <= System.currentTimeMillis()) {
+        target.add(Calendar.DAY_OF_YEAR, 1)
+    }
+    return target.timeInMillis
+}
+
+fun reminderRequestCode(id: Long): Int = 1000 + (id % 1000).toInt()
+
+fun scheduleReminderAlarmFor(context: Context, reminder: Reminder) {
+    if (reminder.done) return
+    val message = if (reminder.isWater) {
+        "Drink a glass of water"
+    } else if (reminder.notes.isNotBlank()) {
+        reminder.name + " - " + reminder.notes
+    } else {
+        reminder.name
+    }
+    HydraNotificationHelper.scheduleReminderAlarm(
+        context = context,
+        requestCode = reminderRequestCode(reminder.id),
+        triggerAtMillis = nextTriggerMillis(reminder.hour, reminder.minute),
+        title = if (reminder.isWater) "Time to Hydrate!" else "Medication time",
+        message = message,
+        isWaterReminder = reminder.isWater
+    )
 }
