@@ -141,6 +141,9 @@ class ReminderDao(context: Context) {
     fun setDone(id: Long, done: Boolean) {
         writeToDisk(state.value.map { if (it.id == id) it.copy(done = done) else it })
     }
+    fun delete(id: Long) {
+        writeToDisk(state.value.filterNot { it.id == id })
+    }
 
     private fun writeToDisk(list: List<Reminder>) {
         val sorted = list.sortedBy { it.hour * 60 + it.minute }
@@ -246,6 +249,9 @@ class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
 
     fun toggleDone(reminder: Reminder) {
         scope.launch { dao.setDone(reminder.id, !reminder.done) }
+    }
+    fun delete(reminder: Reminder) {
+        scope.launch { dao.delete(reminder.id) }
     }
 
     companion object {
@@ -1210,9 +1216,10 @@ fun RemindersScreen(viewModel: RemindersViewModel) {
                         .background(HydraColors.CardBackground)
                 ) {
                     items(shown, key = { it.id }) { reminder ->
-                        ReminderRow(
+                        ReminderRow2(
                             reminder = reminder,
-                            onToggle = { viewModel.toggleDone(reminder) }
+                            onToggle = { viewModel.toggleDone(reminder) },
+                                    onDelete = { viewModel.delete(reminder) }
                         )
                         if (reminder != shown.last()) {
                             Box(
@@ -1445,7 +1452,7 @@ fun HydraMedApp() {
                         onAddMedication = { route = "add_medication" }
                     )
                     "reminders" -> RemindersScreen(viewModel)
-                    "stats" -> SimpleScreen("Stats", "هنا هيظهر تقدمك")
+                    "stats" -> StatsScreen(viewModel)
                     else -> SettingsScreen2()
                 }
             }
@@ -1489,4 +1496,151 @@ fun scheduleReminderAlarmFor(context: Context, reminder: Reminder) {
         message = message,
         isWaterReminder = reminder.isWater
     )
+}
+
+@Composable
+fun StatsScreen(viewModel: RemindersViewModel) {
+    val reminders = viewModel.reminders
+    val water = reminders.count { it.isWater }
+    val meds = reminders.count { !it.isWater }
+    val done = reminders.count { it.done }
+    val total = reminders.size
+    val progress = if (total == 0) 0f else done.toFloat() / total
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(HydraColors.ScreenBackground)
+            .padding(24.dp)
+    ) {
+        HydraText(text = "Your Statistics", fontSize = 26, bold = true)
+        Spacer(Modifier.height(8.dp))
+        HydraText(
+            text = "From your real reminders",
+            fontSize = 13,
+            color = HydraColors.TextSecondary
+        )
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(HydraColors.CardBackground)
+                    .padding(16.dp)
+            ) {
+                HydraText("Water reminders", fontSize = 12)
+                Spacer(Modifier.height(8.dp))
+                HydraText("$water", fontSize = 27, bold = true, color = HydraColors.Primary)
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(HydraColors.CardBackground)
+                    .padding(16.dp)
+            ) {
+                HydraText("Medication", fontSize = 12)
+                Spacer(Modifier.height(8.dp))
+                HydraText("$meds", fontSize = 27, bold = true, color = HydraColors.Primary)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(HydraColors.CardBackground)
+                .padding(18.dp)
+        ) {
+            HydraText(text = "Today's progress", fontSize = 18, bold = true)
+            Spacer(Modifier.height(16.dp))
+            HydraText(text = "$done of $total marked as done", fontSize = 14)
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(12.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(HydraColors.IconCircle)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(progress)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(HydraColors.Primary)
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        HydraText(
+            text = if (total == 0) {
+                "Add a reminder and your numbers will show up here."
+            } else {
+                "Every reminder you tick counts here."
+            },
+            fontSize = 13,
+            color = HydraColors.TextSecondary
+        )
+    }
+}
+@Composable
+fun ReminderRow2(reminder: Reminder, onToggle: () -> Unit, onDelete: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 68.dp)
+            .clickable { onToggle() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(HydraColors.IconCircle),
+            contentAlignment = Alignment.Center
+        ) {
+            if (reminder.isWater) {
+                DropIcon(Modifier.size(20.dp))
+            } else {
+                PillIcon(Modifier.size(22.dp))
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            HydraText(text = reminder.name, fontSize = 15, bold = true)
+            Spacer(Modifier.height(2.dp))
+            HydraText(text = reminder.formattedTime, fontSize = 13, color = HydraColors.TextSecondary)
+        }
+        if (reminder.done) {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(HydraColors.Primary),
+                contentAlignment = Alignment.Center
+            ) {
+                CheckIcon(Modifier.size(14.dp))
+            }
+        } else {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .border(1.6.dp, HydraColors.CheckRing, CircleShape)
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .clickable { onDelete() },
+            contentAlignment = Alignment.Center
+        ) {
+            HydraText(text = "×", fontSize = 20, color = HydraColors.TextSecondary)
+        }
+    }
 }

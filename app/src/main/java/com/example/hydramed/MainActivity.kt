@@ -23,12 +23,32 @@ import androidx.compose.ui.unit.sp
 val HydraBlue = Color(0xFF4A88C7)
 val HydraSky = Color(0xFFE3F0FB)
 val HydraNavy = Color(0xFF1F3A5F)
+private val HydraColorScheme = lightColorScheme(
+    primary = HydraBlue,
+    onPrimary = Color.White,
+    primaryContainer = HydraSky,
+    onPrimaryContainer = HydraNavy,
+    secondary = HydraBlue,
+    onSecondary = Color.White,
+    secondaryContainer = HydraSky,
+    onSecondaryContainer = HydraNavy,
+    tertiary = HydraNavy,
+    onTertiary = Color.White,
+    background = Color.White,
+    onBackground = HydraNavy,
+    surface = Color.White,
+    onSurface = HydraNavy,
+    surfaceVariant = HydraSky,
+    onSurfaceVariant = HydraNavy,
+    surfaceContainerHigh = Color.White,
+    outline = Color(0xFFC9D3DC)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            MaterialTheme(colorScheme = HydraColorScheme) {
                 HydraMedRoot()
             }
         }
@@ -69,9 +89,32 @@ fun WelcomeScreen(onStart: () -> Unit = {}, onLogIn: () -> Unit = {}) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.weight(1f))
-        Row {
-            Text(text = "💧", fontSize = 64.sp)
-            Text(text = "💊", fontSize = 52.sp)
+        Box(
+            modifier = Modifier
+                .size(158.dp)
+                .background(Color.White.copy(alpha = 0.5f), RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(124.dp)
+                    .background(Color.White, RoundedCornerShape(38.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                DropIcon(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .offset(x = (-10).dp, y = (-8).dp),
+                    tint = HydraBlue
+                )
+                PillIcon(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .offset(x = 24.dp, y = 24.dp),
+                    tint = HydraBlue,
+                    strokeWidth = 2.dp
+                )
+            }
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
@@ -195,7 +238,7 @@ fun SettingRow(icon: String, title: String, value: String) {
             .fillMaxWidth()
             .padding(vertical = 14.dp)
     ) {
-        Text(text = icon, fontSize = 18.sp, modifier = Modifier.padding(end = 12.dp))
+        SettingIcon(icon)
         Text(text = title, fontSize = 15.sp, color = HydraNavy, modifier = Modifier.weight(1f))
         if (value.isNotEmpty()) {
             Text(text = value, fontSize = 13.sp, color = Color.Gray)
@@ -284,7 +327,7 @@ fun SettingsSwitchRow(icon: String, title: String, checked: Boolean, onChange: (
             .fillMaxWidth()
             .padding(vertical = 6.dp)
     ) {
-        Text(text = icon, fontSize = 18.sp, modifier = Modifier.padding(end = 12.dp))
+        SettingIcon(icon)
         Text(text = title, fontSize = 15.sp, color = HydraNavy, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
     }
@@ -306,7 +349,8 @@ fun SettingsScreen2() {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = "@", fontSize = 42.sp, modifier = Modifier.padding(end = 14.dp))
+            
+Box(modifier = Modifier.padding(end = 14.dp).size(56.dp).background(HydraColors.Primary, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text(text = HydraSettings.userName.trim().take(1).uppercase().ifEmpty { "M" }, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White) }
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = HydraSettings.userName, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = HydraNavy)
                 Text(text = "Edit profile", fontSize = 13.sp, color = Color.Gray)
@@ -408,5 +452,18 @@ fun SettingsScreen2() {
                 TextButton(onClick = { dialog = "" }) { Text("OK") }
             }
         )
+    }
+}
+
+@Composable
+fun SettingIcon(icon: String) {
+    Box(
+        modifier = Modifier
+            .padding(end = 14.dp)
+            .size(38.dp)
+            .background(HydraColors.IconCircle, RoundedCornerShape(50)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = icon, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = HydraColors.Primary)
     }
 }
